@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AxiFlow Demo - Hybrid AI Orchestration</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 50%, #16213e 100%);
+      min-height: 100vh;
+      color: #e0e0e0;
+      overflow-x: hidden;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1fr 380px;
+      gap: 24px;
+      min-height: 100vh;
+    }
+
+    /* glassmorphism card */
+    .glass-card {
+      background: rgba(255, 255, 255, 0.03);
+      backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 20px;
+      padding: 24px;
+    }
+
+    /* header */
+    .header {
+      grid-column: 1 / -1;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 24px;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+    }
+
+    .logo-text {
+      font-size: 24px;
+      font-weight: 700;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .logo-tag {
+      font-size: 11px;
+      color: #888;
+      margin-top: 2px;
+    }
+
+    .status-badge {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      background: rgba(102, 126, 234, 0.15);
+      border-radius: 20px;
+      font-size: 13px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ade80;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    /* main chat area */
+    .chat-section {
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 140px);
+    }
+
+    .chat-header {
+      margin-bottom: 20px;
+    }
+
+    .chat-header h2 {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .chat-header p {
+      font-size: 13px;
+      color: #888;
+    }
+
+    .chat-messages {
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 10px;
+      margin-bottom: 20px;
+    }
+
+    .chat-messages::-webkit-scrollbar {
+      width: 6px;
+    }
+
+    .chat-messages::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 3px;
+    }
+
+    .chat-messages::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 3px;
+    }
+
+    .message {
+      margin-bottom: 16px;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .message-user {
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .message-user .message-content {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border-radius: 18px 18px 4px 18px;
+      max-width: 70%;
+    }
+
+    .message-assistant .message-content {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 18px 18px 18px 4px;
+      max-width: 85%;
+    }
+
+    .message-content {
+      padding: 14px 18px;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .message-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 8px;
+      font-size: 11px;
+      color: #666;
+    }
+
+    .source-badge {
+      padding: 3px 10px;
+      border-radius: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .source-local {
+      background: rgba(74, 222, 128, 0.15);
+      color: #4ade80;
+    }
+
+    .source-cloud {
+      background: rgba(96, 165, 250, 0.15);
+      color: #60a5fa;
+    }
+
+    /* input area */
+    .chat-input-container {
+      position: relative;
+    }
+
+    .chat-input {
+      width: 100%;
+      padding: 18px 60px 18px 20px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      color: #fff;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+      transition: all 0.3s ease;
+    }
+
+    .chat-input:focus {
+      border-color: rgba(102, 126, 234, 0.5);
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    .chat-input::placeholder {
+      color: #666;
+    }
+
+    .send-btn {
+      position: absolute;
+      right: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 44px;
+      height: 44px;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      border: none;
+      border-radius: 12px;
+      color: white;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.3s ease;
+    }
+
+    .send-btn:hover {
+      transform: translateY(-50%) scale(1.05);
+    }
+
+    .send-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* quick actions */
+    .quick-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .quick-btn {
+      padding: 10px 16px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      color: #aaa;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .quick-btn:hover {
+      background: rgba(102, 126, 234, 0.15);
+      border-color: rgba(102, 126, 234, 0.3);
+      color: #fff;
+    }
+
+    /* sidebar */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      height: calc(100vh - 140px);
+    }
+
+    .panel-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-title-icon {
+      font-size: 16px;
+    }
+
+    /* analytics panel */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .stat-value.green {
+      color: #4ade80;
+    }
+
+    .stat-value.blue {
+      color: #60a5fa;
+    }
+
+    .stat-value.purple {
+      color: #a78bfa;
+    }
+
+    .stat-value.orange {
+      color: #fb923c;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      color: #888;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .full-width {
+      grid-column: 1 / -1;
+    }
+
+    /* savings highlight */
+    .savings-highlight {
+      background: linear-gradient(135deg, rgba(74, 222, 128, 0.1) 0%, rgba(34, 197, 94, 0.05) 100%);
+      border: 1px solid rgba(74, 222, 128, 0.2);
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .savings-amount {
+      font-size: 32px;
+      font-weight: 700;
+      color: #4ade80;
+    }
+
+    .savings-label {
+      font-size: 12px;
+      color: #888;
+      margin-top: 4px;
+    }
+
+    /* hardware panel */
+    .hardware-info {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .hardware-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .hardware-row:last-child {
+      border-bottom: none;
+    }
+
+    .hardware-label {
+      font-size: 13px;
+      color: #888;
+    }
+
+    .hardware-value {
+      font-size: 13px;
+      font-weight: 500;
+      color: #e0e0e0;
+    }
+
+    .score-bar {
+      width: 100px;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .score-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #667eea, #764ba2);
+      border-radius: 4px;
+      transition: width 0.5s ease;
+    }
+
+    /* routing log */
+    .routing-log {
+      flex: 1;
+      overflow-y: auto;
+    }
+
+    .routing-entry {
+      padding: 12px;
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      font-size: 12px;
+    }
+
+    .routing-entry-header {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .routing-target {
+      font-weight: 600;
+    }
+
+    .routing-target.local {
+      color: #4ade80;
+    }
+
+    .routing-target.cloud {
+      color: #60a5fa;
+    }
+
+    .routing-reason {
+      color: #666;
+      font-size: 11px;
+    }
+
+    /* responsive */
+    @media (max-width: 1024px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+
+      .sidebar {
+        grid-row: 2;
+        height: auto;
+        max-height: 400px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Header -->
+    <header class="header glass-card">
+      <div class="logo">
+        <div class="logo-icon">⚡</div>
+        <div>
+          <div class="logo-text">AxiFlow</div>
+          <div class="logo-tag">hybrid ai orchestration</div>
+        </div>
+      </div>
+      <div class="status-badge">
+        <div class="status-dot" id="statusDot"></div>
+        <span id="statusText">initializing...</span>
+      </div>
+    </header>
+
+    <!-- Chat Section -->
+    <main class="chat-section glass-card">
+      <div class="chat-header">
+        <h2>✈️ Flight Booking Assistant</h2>
+        <p>experience hybrid ai - simple queries run locally, complex ones go to cloud</p>
+      </div>
+
+      <div class="chat-messages" id="chatMessages">
+        <div class="message message-assistant">
+          <div class="message-content">
+            hey! im your flight booking assistant. ask me anything about flights - quick questions like "whats the flight time to paris" run locally on your device (free & private), while complex planning goes to the cloud.
+            <div class="message-meta">
+              <span class="source-badge source-local">local</span>
+              <span>0ms</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-input-container">
+        <input 
+          type="text" 
+          class="chat-input" 
+          id="chatInput" 
+          placeholder="ask about flights... (e.g. 'flight time to tokyo' or 'plan a 2-week europe trip')"
+        >
+        <button class="send-btn" id="sendBtn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 2L11 13M22 2L15 22L11 13M22 2L2 9L11 13"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="quick-actions">
+        <button class="quick-btn" data-prompt="whats the flight time from istanbul to london">✈️ flight time to london</button>
+        <button class="quick-btn" data-prompt="what airlines fly to tokyo">🛫 airlines to tokyo</button>
+        <button class="quick-btn" data-prompt="plan a detailed 2-week europe trip with flights, hotels and activities for a family of 4">📋 plan europe trip</button>
+        <button class="quick-btn" data-prompt="compare business class options from nyc to dubai with pros and cons">💼 compare business class</button>
+      </div>
+    </main>
+
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <!-- Savings Panel -->
+      <div class="glass-card">
+        <div class="panel-title">
+          <span class="panel-title-icon">💰</span>
+          Hybrid Analytics
+        </div>
+        <div class="savings-highlight">
+          <div class="savings-amount" id="savedCost">$0.00</div>
+          <div class="savings-label">total saved by running locally</div>
+        </div>
+        <div class="analytics-grid" style="margin-top: 16px;">
+          <div class="stat-card">
+            <div class="stat-value green" id="localCount">0</div>
+            <div class="stat-label">local runs</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value blue" id="cloudCount">0</div>
+            <div class="stat-label">cloud runs</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value purple" id="avgLocalLatency">0ms</div>
+            <div class="stat-label">avg local</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value orange" id="avgCloudLatency">0ms</div>
+            <div class="stat-label">avg cloud</div>
+          </div>
+          <div class="stat-card full-width">
+            <div class="stat-value green" id="latencySaved">0ms</div>
+            <div class="stat-label">total latency saved</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hardware Panel -->
+      <div class="glass-card">
+        <div class="panel-title">
+          <span class="panel-title-icon">🖥️</span>
+          Device Capability
+        </div>
+        <div class="hardware-info">
+          <div class="hardware-row">
+            <span class="hardware-label">WebGPU</span>
+            <span class="hardware-value" id="webgpuStatus">checking...</span>
+          </div>
+          <div class="hardware-row">
+            <span class="hardware-label">GPU</span>
+            <span class="hardware-value" id="gpuName">-</span>
+          </div>
+          <div class="hardware-row">
+            <span class="hardware-label">VRAM</span>
+            <span class="hardware-value" id="vramSize">-</span>
+          </div>
+          <div class="hardware-row">
+            <span class="hardware-label">Device Score</span>
+            <div>
+              <div class="score-bar">
+                <div class="score-fill" id="scoreFill" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Routing Log -->
+      <div class="glass-card routing-log">
+        <div class="panel-title">
+          <span class="panel-title-icon">🔀</span>
+          Routing Decisions
+        </div>
+        <div id="routingLog">
+          <div class="routing-entry">
+            <div class="routing-entry-header">
+              <span class="routing-target local">→ LOCAL</span>
+              <span>just now</span>
+            </div>
+            <div class="routing-reason">welcome message</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <script type="module" src="./demo.js"></script>
+</body>
+</html>
