@@ -49,9 +49,10 @@
   },
   "homepage": "https://github.com/qanteSm/Axiflow#readme",
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.30.0",
+    "@anthropic-ai/sdk": ">=0.25.0",
+    "@mlc-ai/web-llm": "^0.2.80",
     "idb": "^8.0.0",
-    "openai": "^4.70.0"
+    "openai": ">=4.50.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
