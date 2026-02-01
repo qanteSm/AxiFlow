@@ -22,6 +22,7 @@ interface RouterConfig {
 const CLOUD_COSTS: Record<CloudProvider, { input: number; output: number }> = {
     openai: { input: 0.0015, output: 0.002 },
     anthropic: { input: 0.003, output: 0.015 },
+    google: { input: 0.000125, output: 0.000375 }, // gemini flash pricing
     ollama: { input: 0, output: 0 }, // self hosted
     custom: { input: 0.001, output: 0.001 },
 };

@@ -1,8 +1,8 @@
 // axiflow type definitions
 // all the interfaces and types used across the library
 
-export type CloudProvider = 'openai' | 'anthropic' | 'ollama' | 'custom';
-export type RoutingStrategy = 'local-first' | 'cloud-first' | 'cost-optimized' | 'auto';
+export type CloudProvider = 'openai' | 'anthropic' | 'google' | 'ollama' | 'custom';
+export type RoutingStrategy = 'local-first' | 'cloud-first' | 'cost-optimized' | 'privacy' | 'speed' | 'quality' | 'auto';
 export type GPUTier = 'low' | 'medium' | 'high' | 'ultra';
 export type Quantization = '4bit' | '8bit' | 'fp16' | 'fp32';
 export type LocalRuntime = 'webllm' | 'transformers';

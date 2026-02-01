@@ -20,6 +20,7 @@ interface CloudConfig {
 const DEFAULT_MODELS: Record<CloudProvider, string> = {
     openai: 'gpt-4o-mini',
     anthropic: 'claude-3-haiku-20240307',
+    google: 'gemini-1.5-flash',
     ollama: 'llama3.2',
     custom: 'default',
 };
@@ -43,6 +44,8 @@ export class CloudProxy {
                 return 'https://api.openai.com/v1';
             case 'anthropic':
                 return 'https://api.anthropic.com/v1';
+            case 'google':
+                return 'https://generativelanguage.googleapis.com/v1beta';
             case 'ollama':
                 return 'http://localhost:11434/api';
             case 'custom':
@@ -65,7 +68,6 @@ export class CloudProxy {
         return this.chat(messages, options);
     }
 
-    // chat completion
     async chat(
         messages: ChatMessage[],
         options?: GenerateOptions
@@ -75,6 +77,8 @@ export class CloudProxy {
                 return this.openaiChat(messages, options);
             case 'anthropic':
                 return this.anthropicChat(messages, options);
+            case 'google':
+                return this.googleChat(messages, options);
             case 'ollama':
                 return this.ollamaChat(messages, options);
             case 'custom':
@@ -97,7 +101,6 @@ export class CloudProxy {
         yield* this.chatStream(messages, options);
     }
 
-    // streaming chat
     async *chatStream(
         messages: ChatMessage[],
         options?: GenerateOptions
@@ -108,6 +111,9 @@ export class CloudProxy {
                 break;
             case 'anthropic':
                 yield* this.anthropicStream(messages, options);
+                break;
+            case 'google':
+                yield* this.googleStream(messages, options);
                 break;
             case 'ollama':
                 yield* this.ollamaStream(messages, options);
@@ -215,6 +221,100 @@ export class CloudProxy {
         });
 
         yield* this.parseSSEStream(response, 'anthropic');
+    }
+
+    // google ai (gemini) implementation
+    private async googleChat(
+        messages: ChatMessage[],
+        options?: GenerateOptions
+    ): Promise<string> {
+        // convert messages to google format
+        const systemMsg = messages.find(m => m.role === 'system');
+        const chatMsgs = messages.filter(m => m.role !== 'system');
+
+        const contents = chatMsgs.map(m => ({
+            role: m.role === 'user' ? 'user' : 'model',
+            parts: [{ text: m.content }],
+        }));
+
+        const url = `${this.config.endpoint}/models/${this.config.model}:generateContent?key=${this.config.apiKey}`;
+
+        const response = await this.fetchWithRetry(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                contents,
+                systemInstruction: systemMsg ? { parts: [{ text: systemMsg.content }] } : undefined,
+                generationConfig: {
+                    maxOutputTokens: options?.maxTokens || 1024,
+                    temperature: options?.temperature || 0.7,
+                },
+            }),
+        });
+
+        const data = await response.json();
+        return data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    }
+
+    private async *googleStream(
+        messages: ChatMessage[],
+        options?: GenerateOptions
+    ): AsyncGenerator<StreamChunk> {
+        const systemMsg = messages.find(m => m.role === 'system');
+        const chatMsgs = messages.filter(m => m.role !== 'system');
+
+        const contents = chatMsgs.map(m => ({
+            role: m.role === 'user' ? 'user' : 'model',
+            parts: [{ text: m.content }],
+        }));
+
+        const url = `${this.config.endpoint}/models/${this.config.model}:streamGenerateContent?key=${this.config.apiKey}&alt=sse`;
+
+        const response = await this.fetchWithRetry(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                contents,
+                systemInstruction: systemMsg ? { parts: [{ text: systemMsg.content }] } : undefined,
+                generationConfig: {
+                    maxOutputTokens: options?.maxTokens || 1024,
+                    temperature: options?.temperature || 0.7,
+                },
+            }),
+        });
+
+        const reader = response.body?.getReader();
+        if (!reader) return;
+
+        const decoder = new TextDecoder();
+        let buffer = '';
+
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
+
+            for (const line of lines) {
+                if (!line.startsWith('data:')) continue;
+                const data = line.slice(5).trim();
+                if (!data) continue;
+
+                try {
+                    const json = JSON.parse(data);
+                    const text = json.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                    if (text) {
+                        yield { text, done: false, source: 'cloud' };
+                    }
+                } catch {
+                    // ignore parse errors
+                }
+            }
+        }
+
+        yield { text: '', done: true, source: 'cloud' };
     }
 
     // ollama implementation
